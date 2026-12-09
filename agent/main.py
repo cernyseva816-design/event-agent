@@ -39,7 +39,7 @@ async def ask_llm(e: dict) -> str | None:
         + "\n```\nВсего участников после этой заявки: " + str(e["total"])
     )
     payload = {
-        "modelUri": f"gpt://{FOLDER_ID}/yandexgpt-lite/latest",
+        "modelUri": f"gpt://{FOLDER_ID}/yandexgpt-lite",
         "completionOptions": {"stream": False, "temperature": 0.2, "maxTokens": "400"},
         "messages": [
             {"role": "system", "text": SYSTEM_PROMPT},
@@ -54,7 +54,18 @@ async def ask_llm(e: dict) -> str | None:
                 headers={"Authorization": f"Api-Key {YANDEX_KEY}", "x-folder-id": FOLDER_ID},
             ) as r:
                 data = await r.json()
-                return data["result"]["alternatives"][0]["message"]["text"]
+                print("YandexGPT response:", json.dumps(data, ensure_ascii=False)[:500])  # Логируем ответ
+                # Пробуем разные форматы ответа
+                if "result" in data:
+                    return data["result"]["alternatives"][0]["message"]["text"]
+                elif "alternatives" in data:
+                    return data["alternatives"][0]["message"]["text"]
+                elif "error" in data:
+                    print("YandexGPT error:", data["error"])
+                    return None
+                else:
+                    print("Unexpected response format:", list(data.keys()))
+                    return None
     except Exception as ex:
         print("LLM failed:", repr(ex))
         return None
